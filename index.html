@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>かけ算わり算マスター</title>
+    <style>
+        /* 画面全体の見た目（シンプルな白） */
+        body {
+            font-family: sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #ffffff; 
+            color: #333;
+            min-height: 100vh;
+            overflow-x: hidden; /* クラッカーのアニメーションではみ出さないように */
+        }
+        
+        /* コンテンツを入れる白いボックス */
+        .box {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+            margin: 20px auto; 
+            max-width: 500px;
+            width: calc(100% - 40px); 
+            box-sizing: border-box;
+        }
+
+        /* 画面いっぱいに広がる横長タイトルバナー */
+        .main-banner {
+            background: #ff7675;
+            color: white;
+            padding: 15px 0;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            box-shadow: 0 4px 0 #d63031; 
+            letter-spacing: 2px;
+            width: 100vw; 
+            margin-bottom: 50px; /* 下の選択画面としっかり離すための隙間 */
+        }
+
+        label {
+            font-size: 18px;
+            font-weight: bold;
+            display: block;
+            margin-bottom: 10px;
+            color: #2d3436;
+        }
+        select {
+            width: 100%;
+            padding: 12px;
+            font-size: 18px;
+            border-radius: 5px;
+            border: 2px solid #ddd;
+            margin-bottom: 20px;
+            outline: none;
+        }
+        select:focus { border-color: #ff7675; }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        button:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 rgba(0,0,0,0.1);
+        }
+        .btn-start { background-color: #00b894; color: white; }
+        .btn-end { background-color: #d63031; color: white; }
+        .btn-restart { background-color: #0984e3; color: white; }
+        
+        #timer {
+            font-size: 28px;
+            text-align: center;
+            font-weight: bold;
+            color: #d63031;
+            margin-bottom: 15px;
+        }
+        
+        /* 問題が表示されるスクロールエリア */
+        .question-container {
+            max-height: 55vh; 
+            overflow-y: auto;
+            padding: 10px;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+        
+        .question-row {
+            display: flex;
+            align-items: center;
+            font-size: 22px;
+            margin-bottom: 12px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .question-text {
+            flex: 1;
+        }
+        .answer-input {
+            width: 90px;
+            padding: 8px;
+            font-size: 20px;
+            text-align: center;
+            border: 2px solid #ccc;
+            border-radius: 5px;
+            outline: none;
+        }
+        .answer-input:focus { border-color: #0984e3; }
+        
+        /* 正解・間違いの色 */
+        .correct { background-color: #00b894 !important; color: white; border-color: #00b894; }
+        .incorrect { background-color: #d63031 !important; color: white; border-color: #d63031; }
+        
+        #result-message {
+            font-size: 22px;
+            font-weight: bold;
+            text-align: center;
+            color: #2d3436;
+            margin-top: 10px;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+        .hidden { display: none; }
+
+        /* アニメーション用の設定 */
+        .confetti {
+            position: fixed;
+            z-index: 999;
+            font-size: 40px;
+            animation: fall linear forwards;
+        }
+        @keyframes fall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+        }
+
+        #overlay-100 {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            opacity: 1;
+            transition: opacity 1s ease;
+        }
+        .text-100 {
+            font-size: 60px;
+            font-weight: bold;
+            color: #ff9f43;
+            text-shadow: 3px 3px 0 #fff, -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 2px 2px 0 #fff;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.1); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="main-banner" class="main-banner">かけ算わり算マスター</div>
+
+<div id="setup-screen" class="box">
+    <label for="calc-type">どの計算をやりますか？</label>
+    <select id="calc-type">
+        <option value="add">足し算 (2桁＋2桁、合計100まで)</option>
+        <option value="sub">引き算 (2桁－2桁)</option>
+        <option value="mul">掛け算 (1桁×1桁)</option>
+        <option value="div">割り算 (1桁×1桁の暗算レベル、÷1なし)</option>
+    </select>
+    <button id="start-btn" class="btn-start">スタート</button>
+</div>
+
+<div id="game-screen" class="box hidden">
+    <div id="timer">残り時間: 3:00</div>
+    <button id="stop-btn" class="btn-end">途中で終わり</button>
+    
+    <div id="questions-area" class="question-container">
+        </div>
+</div>
+
+<div id="result-screen" class="box hidden">
+    <div id="result-message"></div>
+    <button id="restart-btn" class="btn-restart">もう一度チャレンジ</button>
+</div>
+
+<script>
+let timerInterval;
+let timeLeft = 180; 
+let currentQuestionIndex = 0;
+let selectedType = 'add';
+let questionsData = []; 
+let questionPool = [];  
+let audioCtx = null; 
+
+const mainBanner = document.getElementById('main-banner');
+const setupScreen = document.getElementById('setup-screen');
+const gameScreen = document.getElementById('game-screen');
+const resultScreen = document.getElementById('result-screen');
+const questionsArea = document.getElementById('questions-area');
+const timerDisplay = document.getElementById('timer');
+const resultMessage = document.getElementById('result-message');
+
+document.getElementById('start-btn').addEventListener('click', startGame);
+document.getElementById('stop-btn').addEventListener('click', endGame);
+document.getElementById('restart-btn').addEventListener('click', resetGame);
+
+// 音の準備（エラーが起きてもゲームが止まらないように完全にガードしました）
+function initAudio() {
+    try {
+        if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) {
+                audioCtx = new AudioContextClass();
+            }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+    } catch (e) {
+        console.log("お使いの環境ではオーディオが制限されているかサポートされていません。");
+    }
+}
+
+function playTone(freq, type, duration, startTime) {
+    if (!audioCtx) return;
+    try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + startTime);
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime + startTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + startTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + startTime);
+        osc.stop(audioCtx.currentTime + startTime + duration);
+    } catch(e) {}
+}
+
+function play50Sound() {
+    playTone(523.25, 'sine', 0.3, 0);      
+    playTone(659.25, 'sine', 0.3, 0.1);    
+    playTone(783.99, 'sine', 0.5, 0.2);    
+    playTone(1046.50, 'sine', 0.8, 0.3);   
+}
+
+function play100Sound() {
+    playTone(523.25, 'triangle', 1.5, 0);  
+    playTone(659.25, 'triangle', 1.5, 0);  
+    playTone(783.99, 'triangle', 1.5, 0);  
+    playTone(1046.50, 'triangle', 1.5, 0); 
+}
+
+function createConfetti() {
+    for(let i = 0; i < 40; i++) {
+        let el = document.createElement('div');
+        el.className = 'confetti';
+        el.innerText = '🎉';
+        el.style.left = (Math.random() * 95) + 'vw';
+        el.style.animationDuration = (Math.random() * 2 + 2) + 's';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 5000);
+    }
+}
+
+function shuffleArray(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+}
+
+function buildQuestionPool(type) {
+    questionPool = [];
+    if (type === 'add') {
+        for (let i = 10; i <= 99; i++) {
+            for (let j = 10; j <= 99; j++) {
+                if (i + j <= 100) questionPool.push({ n1: i, n2: j, op: '＋', ans: i + j });
+            }
+        }
+    } else if (type === 'sub') {
+        for (let i = 10; i <= 99; i++) {
+            for (let j = 10; j <= 99; j++) {
+                if (i > j) questionPool.push({ n1: i, n2: j, op: '－', ans: i - j });
+            }
+        }
+    } else if (type === 'mul') {
+        for (let i = 1; i <= 9; i++) {
+            for (let j = 1; j <= 9; j++) {
+                questionPool.push({ n1: i, n2: j, op: '×', ans: i * j });
+            }
+        }
+    } else if (type === 'div') {
+        for (let ans = 1; ans <= 9; ans++) {
+            for (let divisor = 2; divisor <= 9; divisor++) { 
+                let dividend = ans * divisor; 
+                questionPool.push({ n1: dividend, n2: divisor, op: '÷', ans: ans });
+            }
+        }
+    }
+    shuffleArray(questionPool);
+}
+
+function startGame() {
+    initAudio(); /* 音の準備（ここでエラーが起きてもゲーム処理は絶対に止まらないようにしました） */
+    
+    selectedType = document.getElementById('calc-type').value;
+    
+    setupScreen.classList.add('hidden');
+    if (mainBanner) mainBanner.classList.add('hidden'); 
+    resultScreen.classList.add('hidden');
+    gameScreen.classList.remove('hidden');
+    
+    questionsArea.innerHTML = '';
+    questionsData = [];
+    currentQuestionIndex = 0;
+    timeLeft = 180;
+    updateTimerDisplay();
+    
+    buildQuestionPool(selectedType);
+    
+    timerInterval = setInterval(() => {
+        timeLeft--;
+        updateTimerDisplay();
+        if (timeLeft <= 0) endGame();
+    }, 1000);
+    
+    generateNewQuestion();
+}
+
+function updateTimerDisplay() {
+    const minutes = Math.floor(timeLeft / 60);
+    const seconds = timeLeft % 60;
+    timerDisplay.textContent = `残り時間: ${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+}
+
+function generateNewQuestion() {
+    if (questionPool.length === 0) buildQuestionPool(selectedType);
+    
+    const currentQ = questionPool.pop();
+    currentQuestionIndex++;
+    
+    questionsData.push({
+        correctAnswer: currentQ.ans,
+        inputElement: null,
+        isAnswered: false
+    });
+    
+    const row = document.createElement('div');
+    row.className = 'question-row';
+    row.innerHTML = `
+        <span class="question-text">問${currentQuestionIndex}. ${currentQ.n1} ${currentQ.op} ${currentQ.n2} ＝ </span>
+        <input type="number" class="answer-input" id="input-${currentQuestionIndex}" autocomplete="off">
+    `;
+    
+    questionsArea.appendChild(row);
+    
+    const inputEl = document.getElementById(`input-${currentQuestionIndex}`);
+    questionsData[currentQuestionIndex - 1].inputElement = inputEl;
+    
+    if (inputEl) inputEl.focus();
+    questionsArea.scrollTop = questionsArea.scrollHeight;
+    
+    inputEl.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            if (!inputEl.disabled) {
+                questionsData[currentQuestionIndex - 1].isAnswered = true;
+                generateNewQuestion();
+            }
+        }
+    });
+}
+
+function endGame() {
+    clearInterval(timerInterval);
+    
+    let score = 0;
+    let totalAnswered = 0;
+    
+    questionsData.forEach((q) => {
+        if (!q.inputElement) return;
+        
+        const userAnswer = q.inputElement.value.trim();
+        q.inputElement.disabled = true;
+        
+        if (userAnswer !== '' || q.isAnswered) {
+            totalAnswered++;
+            if (parseInt(userAnswer, 10) === q.correctAnswer) {
+                q.inputElement.classList.add('correct');
+                score++;
+            } else {
+                q.inputElement.classList.add('incorrect');
+            }
+        } else {
+            q.inputElement.classList.add('incorrect');
+        }
+    });
+    
+    resultMessage.innerHTML = `
+        お疲れさまでした！<br>
+        <span style="font-size: 28px; color: #d63031;">${totalAnswered}問中 ${score}問正解！</span><br>
+        答えた問題の数：${totalAnswered}問
+    `;
+    
+    resultScreen.classList.remove('hidden');
+    resultScreen.scrollIntoView({ behavior: 'smooth' });
+
+    if (score >= 100) {
+        play100Sound();
+        createConfetti();
+        
+        const overlay = document.createElement('div');
+        overlay.id = 'overlay-100';
+        overlay.innerHTML = '<div class="text-100">すごいです！</div>';
+        document.body.appendChild(overlay);
+        
+        setTimeout(() => {
+            overlay.style.opacity = '0';
+            setTimeout(() => overlay.remove(), 1000);
+        }, 5000);
+
+    } else if (score >= 50) {
+        play50Sound();
+        createConfetti();
+    }
+}
+
+function resetGame() {
+    resultScreen.classList.add('hidden');
+    gameScreen.classList.add('hidden');
+    setupScreen.classList.remove('hidden');
+    if (mainBanner) mainBanner.classList.remove('hidden'); 
+}
+</script>
+
+</body>
+</html>
